@@ -13,9 +13,19 @@ The instrument's definitions. Each is a pure function in `src/core/` with known 
 
 ## Roles
 
-Each author is a **human** or an **agent**. An author is an agent when its newest profile (kind 0) carries an `auth` tag, the NIP-OA owner attestation Buzz agents carry, or declares `"bot": true`. Everyone else counts as human.
+Each author is a **human** or an **agent**. An author is an agent when any of these holds; everyone else counts as human:
 
-Known limits: both are read as hints, no signature is checked; a script identity with neither (a bot run from a plain key) counts as human.
+- its newest profile (kind 0) carries an `auth` tag, the NIP-OA owner attestation that agents made in Buzz Desktop carry;
+- that profile declares `"bot": true`, `"is_agent": true` or `"isAgent": true`;
+- it wrote a kind-40002 message in the channel, the structured message Buzz itself takes as a sign of an agent.
+
+The last two follow the hints Buzz uses to draw an agent's avatar (buzz-app `docs/profiles.md`, agent hints). An agent whose key was made outside Desktop carries an attestation only if its owner authorized that key, so the other hints matter.
+
+**Fast replier.** A person counted as human who answered at least 3 handoffs with a median reply time under 15 seconds is shown with a note that they reply faster than people usually do and may be an agent with no marker. The note never changes their role, so no count moves.
+
+Known limits: every hint is only a hint, and no signature is checked. An agent with no hint that replies slowly, or rarely, counts as human with no note. Kind-40002 messages mark their author as an agent but are not yet counted as messages.
+
+Worked case (2026-11-18): on a channel outside this project, an agent with no attestation showed as "Human 1" with a median reply of 8 seconds (issue #2).
 
 ## Measures
 
@@ -39,7 +49,7 @@ What the dashboard draws. Each regroups the measures above and adds none (`src/c
 
 | View | Definition |
 |---|---|
-| **Participants** | Per person: messages, handoffs sent, handoffs received, and how many of those received they answered |
+| **Participants** | Per person: messages, handoffs sent, handoffs received, how many of those received they answered, and whether they are a fast replier (§ Roles) |
 | **Edges** | Per ordered pair of people: handoffs from the first to the second, and how many were answered. The handoff network draws these |
 | **Labels** | What each person is called on screen: their display name; a short form of their key when they have none; the name with the last four characters of the key when two people share it. With names hidden, each is numbered within their role, busiest first (Human 1, Agent 2), and the numbers are per channel: Agent 1 in one channel need not be Agent 1 in another |
 | **Timeline** | Per message, in order: its author and role, whether it is part of a loop, whether it is an intervention, and how many of its mentions were dropped |
@@ -51,4 +61,4 @@ What the dashboard draws. Each regroups the measures above and adds none (`src/c
 - **Threads.** Order is channel-wide; a reply in a thread and a message in the channel interleave by time.
 - **Content.** Nothing reads what a message says. Labelling failures by meaning is the analyst agent's job (`analyst/charter.md`), kept apart so the counts stay exact.
 - **Outcomes.** Whether the work succeeded is out of scope; Block's own Buzz benchmarks measure that (the Orchestra harness in `block/buzz`, `benchmarks/harbor-buzz-orchestra`).
-- **Thresholds.** 30 minutes and 6 messages are starting values, not findings.
+- **Thresholds.** 30 minutes, 6 messages, and 15 seconds over 3 replies are starting values, not findings.

@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { agentRuns, handoffs, interventions, loops, summarize, type Message, type Roster } from '../src/core/index.ts'
+import { agentRuns, DEFAULTS, fastRepliers, handoffs, interventions, loops, participants, summarize, type Message, type Roster } from '../src/core/index.ts'
 
 const load = (name: string) =>
   JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8')) as { roster: Roster; messages: Message[] }
@@ -50,7 +50,7 @@ test('handoffs: each pairing, with latency, and one dropped', () => {
 
 test('window: an answer after the window is a dropped handoff', () => {
   const { roster, messages } = load('handoff')
-  const h = handoffs(messages, roster, { handoffWindow: 60, loopLength: 6 })
+  const h = handoffs(messages, roster, { ...DEFAULTS, handoffWindow: 60 })
   assert.equal(h.find((x) => x.id === 'h1')!.latency, undefined)
 })
 
@@ -93,4 +93,28 @@ test('a human who was asked answers; a human who was not steps in', () => {
   assert.equal(interventions(agentRuns(asked, team)).length, 0)
   const unasked = [say('1', 'lead', 1), say('2', 'a', 2, ['lead']), say('3', 'ana', 3)]
   assert.equal(interventions(agentRuns(unasked, team)).length, 1)
+})
+
+// Fast replier (METRICS.md § Roles): an unmarked author answers ana three times, in 5, 8 and 30
+// seconds. Median 8, under 15, over 3 replies: flagged. Nothing else changes.
+const quick = [
+  say('q1', 'ana', 0, ['quick']), say('q2', 'quick', 5),
+  say('q3', 'ana', 100, ['quick']), say('q4', 'quick', 108),
+  say('q5', 'ana', 200, ['quick']), say('q6', 'quick', 230),
+]
+
+test('fast replier: a human by role whose median reply is under 15 seconds over 3 replies', () => {
+  assert.deepEqual(fastRepliers(quick, team), ['quick'])
+  const p = participants(quick, team).find((x) => x.id === 'quick')!
+  assert.equal(p.role, 'human') // a note, never a change of role
+  assert.equal(p.fastReplier, true)
+  assert.equal(participants(quick, team).find((x) => x.id === 'ana')!.fastReplier, false)
+  assert.deepEqual(summarize(quick, team).messages, { total: 6, human: 6, agent: 0 })
+})
+
+test('fast replier: two replies are too few, a median of exactly 15 is not under, an agent is never one', () => {
+  assert.deepEqual(fastRepliers(quick.slice(0, 4), team), [])
+  const even = [say('e1', 'ana', 0, ['quick']), say('e2', 'quick', 15), say('e3', 'ana', 100, ['quick']), say('e4', 'quick', 115), say('e5', 'ana', 200, ['quick']), say('e6', 'quick', 215)]
+  assert.deepEqual(fastRepliers(even, team), [])
+  assert.deepEqual(fastRepliers(quick, { ...team, quick: 'agent' }), [])
 })

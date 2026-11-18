@@ -1,6 +1,6 @@
 // What the dashboard draws, as pure functions of the same messages and roster the measures use.
 // Nothing here adds a new measure: each view regroups what metrics.ts defines (METRICS.md § Views).
-import { agentRuns, handoffs, interventions, loops, ordered, roleOf } from './metrics.ts'
+import { agentRuns, fastRepliers, handoffs, interventions, loops, ordered, roleOf } from './metrics.ts'
 import { DEFAULTS, type Message, type Options, type Role, type Roster } from './types.ts'
 
 export type Participant = {
@@ -12,14 +12,17 @@ export type Participant = {
   /** Handoffs addressed to this participant, and how many it answered within the window. */
   received: number
   answered: number
+  /** Counted as human but replies faster than people usually do: maybe an agent with no marker. */
+  fastReplier: boolean
 }
 
 /** One row per author or mentioned person, most messages first. */
 export function participants(messages: readonly Message[], roster: Roster, opts: Options = DEFAULTS): Participant[] {
+  const fast = new Set(fastRepliers(messages, roster, opts))
   const by = new Map<string, Participant>()
   const get = (id: string) => {
     let p = by.get(id)
-    if (!p) by.set(id, (p = { id, role: roleOf(roster, id), messages: 0, sent: 0, received: 0, answered: 0 }))
+    if (!p) by.set(id, (p = { id, role: roleOf(roster, id), messages: 0, sent: 0, received: 0, answered: 0, fastReplier: fast.has(id) }))
     return p
   }
   for (const m of messages) get(m.author).messages++

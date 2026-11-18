@@ -4,7 +4,7 @@ import type { ChannelState } from './hooks.ts'
 import { Network } from './network.tsx'
 import { Pairings, Tiles } from './overview.tsx'
 import { Card, Legend, Quiet } from './parts.tsx'
-import { People } from './people.tsx'
+import { FAST_NOTE, People } from './people.tsx'
 import { clock, day, duration, t } from './theme.ts'
 import { Timeline } from './timeline.tsx'
 import { MESSAGE_LIMIT } from './read.ts'
@@ -83,6 +83,7 @@ export function ChannelView({ name, state, colors, compact = false, anonymous = 
           <Card bare={bare} title="People">
             <People people={m.people} names={m.names} colors={colors} handoffs={s.allHandoffs.total > 0} />
           </Card>
+          {m.people.some((p) => p.fastReplier) && <Quiet>"Replies fast": {FAST_NOTE}</Quiet>}
           {m.capped && <Quiet>Measured over the latest {MESSAGE_LIMIT} messages, the most Buzz returns in one read.</Quiet>}
         </>
       )}

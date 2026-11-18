@@ -5,7 +5,7 @@
 // the session; plugin/check.mjs fails any build that mentions a write path. Shapes follow buzz-app
 // `src/features/relay/session.ts` and `contracts.ts` (read 2026-11-10); `read` and the snapshot
 // were also seen live that day.
-import { MESSAGE_KIND, PROFILE_KIND, toMessage, toNames, toRoster, type NostrEvent } from './adapter.ts'
+import { AGENT_MESSAGE_KIND, MESSAGE_KIND, PROFILE_KIND, toMessage, toNames, toRoster, type NostrEvent } from './adapter.ts'
 import type { Message, Roster } from '../../src/core/index.ts'
 
 export type Channel = { id: string; name: string; channelType?: string; hidden?: boolean; visibility?: string }
@@ -31,8 +31,24 @@ export async function readChannel(session: Session, channelId: string, signal?: 
   const events = (await session.read([{ kinds: [MESSAGE_KIND], '#h': [channelId], limit: MESSAGE_LIMIT }], { signal })).filter((e) => e.kind === MESSAGE_KIND)
   const messages = events.map(toMessage)
   const people = [...new Set(messages.flatMap((m) => [m.author, ...m.mentions]))].slice(0, MESSAGE_LIMIT)
-  const profiles = people.length ? await session.read([{ kinds: [PROFILE_KIND], authors: people, limit: Math.min(MESSAGE_LIMIT, people.length * 2) }], { signal }) : []
-  return { messages, roster: toRoster(profiles), names: toNames(profiles), capped: events.length >= MESSAGE_LIMIT }
+  const [profiles, agentMessages] = await Promise.all([
+    people.length ? session.read([{ kinds: [PROFILE_KIND], authors: people, limit: Math.min(MESSAGE_LIMIT, people.length * 2) }], { signal }) : [],
+    readAgentMessages(session, channelId, signal),
+  ])
+  return { messages, roster: toRoster(profiles, agentMessages), names: toNames(profiles), capped: events.length >= MESSAGE_LIMIT }
+}
+
+/**
+ * The channel's kind-40002 messages, read only to mark their authors as agents (METRICS.md § Roles).
+ * A role hint is not worth losing the channel over: if this read fails, the hint is skipped.
+ */
+async function readAgentMessages(session: Session, channelId: string, signal?: AbortSignal): Promise<readonly NostrEvent[]> {
+  try {
+    return await session.read([{ kinds: [AGENT_MESSAGE_KIND], '#h': [channelId], limit: MESSAGE_LIMIT }], { signal })
+  } catch (err) {
+    if (signal?.aborted) throw err
+    return []
+  }
 }
 
 /** The channels worth measuring: ordinary joined channels, not direct messages, Solo chats or system channels. */

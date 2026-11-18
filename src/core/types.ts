@@ -27,6 +27,10 @@ export type Options = {
   handoffWindow: number
   /** How many consecutive agent messages, among at least two agents, make a loop. */
   loopLength: number
+  /** A person counted as human whose median reply is under this many seconds is a fast replier. */
+  fastReply: number
+  /** ...over at least this many answered handoffs. */
+  fastReplyMin: number
 }
 
-export const DEFAULTS: Options = { handoffWindow: 30 * 60, loopLength: 6 }
+export const DEFAULTS: Options = { handoffWindow: 30 * 60, loopLength: 6, fastReply: 15, fastReplyMin: 3 }

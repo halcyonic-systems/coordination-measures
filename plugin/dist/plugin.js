@@ -159,115 +159,9 @@ function Pairings({ summary: s, colors }) {
   })))));
 }
 
-// plugin/src/people.tsx
-function People({ people, names, colors, handoffs: handoffs2 = true }) {
-  const th = { padding: "0 10px 8px 0", textAlign: "left", fontWeight: 500, color: t.subtle, fontSize: 12, whiteSpace: "nowrap" };
-  const td = { ...numeric, padding: "7px 10px 7px 0", borderTop: `1px solid ${t.border}`, color: t.text, whiteSpace: "nowrap" };
-  return /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: th }, "Person"), /* @__PURE__ */ React.createElement("th", { style: th }, "Role"), /* @__PURE__ */ React.createElement("th", { style: th }, "Messages"), handoffs2 && /* @__PURE__ */ React.createElement("th", { style: th, title: "Handoffs this person started" }, "Sent"), handoffs2 && /* @__PURE__ */ React.createElement("th", { style: th, title: "Handoffs addressed to this person" }, "Received"), handoffs2 && /* @__PURE__ */ React.createElement("th", { style: th, title: "The share of those received that this person answered in time" }, "Answered"))), /* @__PURE__ */ React.createElement("tbody", null, people.map((p) => /* @__PURE__ */ React.createElement("tr", { key: p.id }, /* @__PURE__ */ React.createElement("td", { style: td }, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 6 } }, /* @__PURE__ */ React.createElement(RoleMark, { role: p.role, color: colors[p.role] }), " ", names(p.id))), /* @__PURE__ */ React.createElement("td", { style: { ...td, color: t.subtle } }, p.role), /* @__PURE__ */ React.createElement("td", { style: td }, p.messages), handoffs2 && /* @__PURE__ */ React.createElement("td", { style: td }, p.sent), handoffs2 && /* @__PURE__ */ React.createElement("td", { style: td }, p.received), handoffs2 && /* @__PURE__ */ React.createElement("td", { style: td, title: p.received ? `${p.answered} of ${p.received} answered` : void 0 }, percent(p.answered, p.received)))))));
-}
-
-// plugin/src/timeline.tsx
-var LANE = 26;
-var TOP = 20;
-var GUTTER = 118;
-var STEP = 9;
-var MAX_LANES = 8;
-var OTHERS = "\0others";
-function Timeline({ beats, handoffs: handoffs2, names, colors }) {
-  const [ref, width] = useWidth();
-  if (!beats.length) return /* @__PURE__ */ React.createElement(Quiet, null, "No messages yet.");
-  const fit = Math.max(12, Math.floor((width - GUTTER - 12) / STEP));
-  const shown = beats.slice(-fit);
-  const step = shown.length > 1 ? Math.min(40, (Math.max(width, 320) - GUTTER - 12) / (shown.length - 1)) : 0;
-  const counts = /* @__PURE__ */ new Map();
-  for (const b of shown) counts.set(b.author, (counts.get(b.author) ?? 0) + 1);
-  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
-  const roleOfLane = new Map(shown.map((b) => [b.author, b.role]));
-  const kept = ranked.length > MAX_LANES ? ranked.slice(0, MAX_LANES - 1) : ranked;
-  const byRole = (role) => kept.filter((id) => roleOfLane.get(id) === role);
-  const lanes = [...byRole("human"), ...byRole("agent"), ...ranked.length > MAX_LANES ? [OTHERS] : []];
-  const laneOf = (author) => Math.max(0, lanes.indexOf(lanes.includes(author) ? author : OTHERS));
-  const x = (i) => GUTTER + i * step;
-  const y = (lane) => TOP + lane * LANE + LANE / 2;
-  const height = TOP + lanes.length * LANE + 22;
-  const [first, last] = [shown[0], shown[shown.length - 1]];
-  const when = (at) => day(first.at) === day(last.at) ? clock(at) : day(at);
-  const index = new Map(shown.map((b, i) => [b.id, i]));
-  const bands = [];
-  shown.forEach((b, i) => {
-    if (!b.inLoop) return;
-    const last2 = bands[bands.length - 1];
-    if (last2 && last2[1] === i - 1) last2[1] = i;
-    else bands.push([i, i]);
-  });
-  return /* @__PURE__ */ React.createElement("div", { ref, style: { minWidth: 0 } }, width > 0 && /* @__PURE__ */ React.createElement("svg", { width: "100%", height, role: "img", "aria-label": "Messages in order, one lane per person", style: { display: "block" } }, bands.map(([a, b], n) => /* @__PURE__ */ React.createElement("g", { key: a }, /* @__PURE__ */ React.createElement("rect", { x: x(a) - 6, y: TOP - 2, width: x(b) - x(a) + 12, height: lanes.length * LANE + 4, rx: 4, fill: t.text, opacity: 0.07 }), /* @__PURE__ */ React.createElement("text", { x: x(a) - 4, y: 12, fontSize: 11, fill: t.subtle }, n + 1 < bands.length && x(bands[n + 1][0]) - x(a) < 130 ? "\u21BB loop" : `\u21BB loop, ${b - a + 1} messages`))), lanes.map((id, i) => /* @__PURE__ */ React.createElement("g", { key: id }, /* @__PURE__ */ React.createElement("line", { x1: GUTTER - 8, x2: "100%", y1: y(i), y2: y(i), stroke: t.border, strokeWidth: 1 }), /* @__PURE__ */ React.createElement("text", { x: GUTTER - 14, y: y(i) + 4, textAnchor: "end", fontSize: 12, fill: t.text }, id === OTHERS ? `${ranked.length - MAX_LANES + 1} others` : names(id).length > 15 ? `${names(id).slice(0, 14)}\u2026` : names(id)))), /* @__PURE__ */ React.createElement("text", { x: GUTTER, y: height - 4, fontSize: 11, fill: t.subtle }, when(first.at)), shown.length > 1 && when(last.at) !== when(first.at) && /* @__PURE__ */ React.createElement("text", { x: x(shown.length - 1), y: height - 4, textAnchor: "end", fontSize: 11, fill: t.subtle }, when(last.at)), handoffs2.map((h) => {
-    const from = index.get(h.id);
-    const to = h.answeredBy ? index.get(h.answeredBy) : void 0;
-    if (from === void 0 || to === void 0) return null;
-    return /* @__PURE__ */ React.createElement("line", { key: `${h.id}>${h.to}`, x1: x(from), y1: y(laneOf(h.from)), x2: x(to), y2: y(laneOf(h.to)), stroke: colors[roleOfLane.get(h.from) ?? "human"], strokeWidth: 1.25, opacity: 0.4 });
-  }), shown.map((b, i) => {
-    const [cx, cy] = [x(i), y(laneOf(b.author))];
-    const paint = b.dropped ? { fill: t.panel, stroke: colors[b.role], strokeWidth: 1.75 } : { fill: colors[b.role], stroke: t.panel, strokeWidth: 1.5 };
-    const notes = [b.inLoop && "in a loop", b.intervention && "stepped into an agent run unasked", b.dropped && "handoff not answered"].filter(Boolean);
-    return /* @__PURE__ */ React.createElement("g", { key: b.id }, b.intervention && /* @__PURE__ */ React.createElement("circle", { cx, cy, r: 8.5, fill: "none", stroke: t.text, strokeWidth: 1.25 }), b.role === "agent" ? /* @__PURE__ */ React.createElement("polygon", { points: hexagon(cx, cy, 5), ...paint }) : /* @__PURE__ */ React.createElement("circle", { cx, cy, r: 4.5, ...paint }), /* @__PURE__ */ React.createElement("circle", { cx, cy, r: Math.max(6, step / 2), fill: "transparent" }, /* @__PURE__ */ React.createElement("title", null, `${names(b.author)} \xB7 ${clock(b.at)}${notes.length ? ` \xB7 ${notes.join(", ")}` : ""}`)));
-  })), /* @__PURE__ */ React.createElement("p", { style: { margin: "8px 0 0", color: t.subtle, fontSize: 12 } }, shown.length < beats.length ? `The latest ${shown.length} of ${beats.length} messages` : beats.length === 1 ? "The one message so far" : `All ${beats.length} messages`, ", in order from the left, evenly spaced whatever the time between them. A line joins a mention to its answer. Shaded: two agents going back and forth. Hollow: a handoff nobody answered. Ringed: a human stepping in unasked."));
-}
-
-// plugin/src/adapter.ts
-var MESSAGE_KIND = 9;
-var PROFILE_KIND = 0;
-function toMessage(e) {
-  const mentions = [...new Set(e.tags.filter((t2) => t2[0] === "p" && t2[1] && t2[1] !== e.pubkey).map((t2) => t2[1]))];
-  const root = e.tags.find((t2) => t2[0] === "e" && t2[1])?.[1];
-  return { id: e.id, author: e.pubkey, at: e.created_at, mentions, ...root ? { root } : {} };
-}
-function newest(profiles) {
-  const out = /* @__PURE__ */ new Map();
-  for (const p of profiles) {
-    const seen = out.get(p.pubkey);
-    if (!seen || p.created_at > seen.created_at) out.set(p.pubkey, p);
-  }
-  return out;
-}
-var profileContent = (p) => {
-  try {
-    const v = JSON.parse(p.content);
-    return v && typeof v === "object" ? v : {};
-  } catch {
-    return {};
-  }
-};
-function toRoster(profiles) {
-  const roster = {};
-  for (const [pubkey, p] of newest(profiles)) {
-    if (p.tags.some((t2) => t2[0] === "auth") || profileContent(p).bot === true) roster[pubkey] = "agent";
-  }
-  return roster;
-}
-function toNames(profiles) {
-  const names = {};
-  for (const [pubkey, p] of newest(profiles)) {
-    const c = profileContent(p);
-    const name = [c.display_name, c.name].find((v) => typeof v === "string" && v.trim());
-    if (typeof name === "string") names[pubkey] = name.trim().slice(0, 40);
-  }
-  return names;
-}
-
-// plugin/src/read.ts
-var MESSAGE_LIMIT = 500;
-async function readChannel(session, channelId, signal) {
-  const events = (await session.read([{ kinds: [MESSAGE_KIND], "#h": [channelId], limit: MESSAGE_LIMIT }], { signal })).filter((e) => e.kind === MESSAGE_KIND);
-  const messages = events.map(toMessage);
-  const people = [...new Set(messages.flatMap((m) => [m.author, ...m.mentions]))].slice(0, MESSAGE_LIMIT);
-  const profiles = people.length ? await session.read([{ kinds: [PROFILE_KIND], authors: people, limit: Math.min(MESSAGE_LIMIT, people.length * 2) }], { signal }) : [];
-  return { messages, roster: toRoster(profiles), names: toNames(profiles), capped: events.length >= MESSAGE_LIMIT };
-}
-var measurable = (channels) => channels.filter((c) => !c.hidden && (c.channelType === void 0 || c.channelType === "stream" || c.channelType === "forum")).sort((a, b) => a.name.localeCompare(b.name));
-
 // src/core/types.ts
 var PAIRS = ["human\u2192human", "human\u2192agent", "agent\u2192human", "agent\u2192agent"];
-var DEFAULTS = { handoffWindow: 30 * 60, loopLength: 6 };
+var DEFAULTS = { handoffWindow: 30 * 60, loopLength: 6, fastReply: 15, fastReplyMin: 3 };
 
 // src/core/metrics.ts
 var roleOf = (roster, author) => roster[author] ?? "human";
@@ -338,6 +232,14 @@ var median = (xs) => {
   const mid = s.length >> 1;
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 };
+function fastRepliers(messages, roster, opts = DEFAULTS) {
+  const by = /* @__PURE__ */ new Map();
+  for (const h of handoffs(messages, roster, opts)) {
+    if (h.latency === void 0 || roleOf(roster, h.to) !== "human") continue;
+    by.set(h.to, [...by.get(h.to) ?? [], h.latency]);
+  }
+  return [...by].filter(([, xs]) => xs.length >= opts.fastReplyMin && median(xs) < opts.fastReply).map(([id]) => id).sort();
+}
 function summarize(messages, roster, opts = DEFAULTS) {
   const hs = handoffs(messages, roster, opts);
   const runs = agentRuns(messages, roster);
@@ -365,10 +267,11 @@ function summarize(messages, roster, opts = DEFAULTS) {
 
 // src/core/views.ts
 function participants(messages, roster, opts = DEFAULTS) {
+  const fast = new Set(fastRepliers(messages, roster, opts));
   const by = /* @__PURE__ */ new Map();
   const get = (id) => {
     let p = by.get(id);
-    if (!p) by.set(id, p = { id, role: roleOf(roster, id), messages: 0, sent: 0, received: 0, answered: 0 });
+    if (!p) by.set(id, p = { id, role: roleOf(roster, id), messages: 0, sent: 0, received: 0, answered: 0, fastReplier: fast.has(id) });
     return p;
   };
   for (const m of messages) get(m.author).messages++;
@@ -424,6 +327,128 @@ function labels(people, named, anonymous = false) {
   return out;
 }
 
+// plugin/src/people.tsx
+var FAST_NOTE = `Counted as human, but answered at least ${DEFAULTS.fastReplyMin} handoffs with a median reply under ${DEFAULTS.fastReply} seconds. This may be an agent with no marker in its profile. The role and every count are unchanged.`;
+function People({ people, names, colors, handoffs: handoffs2 = true }) {
+  const th = { padding: "0 10px 8px 0", textAlign: "left", fontWeight: 500, color: t.subtle, fontSize: 12, whiteSpace: "nowrap" };
+  const td = { ...numeric, padding: "7px 10px 7px 0", borderTop: `1px solid ${t.border}`, color: t.text, whiteSpace: "nowrap" };
+  return /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: th }, "Person"), /* @__PURE__ */ React.createElement("th", { style: th }, "Role"), /* @__PURE__ */ React.createElement("th", { style: th }, "Messages"), handoffs2 && /* @__PURE__ */ React.createElement("th", { style: th, title: "Handoffs this person started" }, "Sent"), handoffs2 && /* @__PURE__ */ React.createElement("th", { style: th, title: "Handoffs addressed to this person" }, "Received"), handoffs2 && /* @__PURE__ */ React.createElement("th", { style: th, title: "The share of those received that this person answered in time" }, "Answered"))), /* @__PURE__ */ React.createElement("tbody", null, people.map((p) => /* @__PURE__ */ React.createElement("tr", { key: p.id }, /* @__PURE__ */ React.createElement("td", { style: td }, /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 6 } }, /* @__PURE__ */ React.createElement(RoleMark, { role: p.role, color: colors[p.role] }), " ", names(p.id))), /* @__PURE__ */ React.createElement("td", { style: { ...td, color: t.subtle } }, p.role, p.fastReplier && /* @__PURE__ */ React.createElement("span", { title: FAST_NOTE }, " \xB7 replies fast")), /* @__PURE__ */ React.createElement("td", { style: td }, p.messages), handoffs2 && /* @__PURE__ */ React.createElement("td", { style: td }, p.sent), handoffs2 && /* @__PURE__ */ React.createElement("td", { style: td }, p.received), handoffs2 && /* @__PURE__ */ React.createElement("td", { style: td, title: p.received ? `${p.answered} of ${p.received} answered` : void 0 }, percent(p.answered, p.received)))))));
+}
+
+// plugin/src/timeline.tsx
+var LANE = 26;
+var TOP = 20;
+var GUTTER = 118;
+var STEP = 9;
+var MAX_LANES = 8;
+var OTHERS = "\0others";
+function Timeline({ beats, handoffs: handoffs2, names, colors }) {
+  const [ref, width] = useWidth();
+  if (!beats.length) return /* @__PURE__ */ React.createElement(Quiet, null, "No messages yet.");
+  const fit = Math.max(12, Math.floor((width - GUTTER - 12) / STEP));
+  const shown = beats.slice(-fit);
+  const step = shown.length > 1 ? Math.min(40, (Math.max(width, 320) - GUTTER - 12) / (shown.length - 1)) : 0;
+  const counts = /* @__PURE__ */ new Map();
+  for (const b of shown) counts.set(b.author, (counts.get(b.author) ?? 0) + 1);
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const roleOfLane = new Map(shown.map((b) => [b.author, b.role]));
+  const kept = ranked.length > MAX_LANES ? ranked.slice(0, MAX_LANES - 1) : ranked;
+  const byRole = (role) => kept.filter((id) => roleOfLane.get(id) === role);
+  const lanes = [...byRole("human"), ...byRole("agent"), ...ranked.length > MAX_LANES ? [OTHERS] : []];
+  const laneOf = (author) => Math.max(0, lanes.indexOf(lanes.includes(author) ? author : OTHERS));
+  const x = (i) => GUTTER + i * step;
+  const y = (lane) => TOP + lane * LANE + LANE / 2;
+  const height = TOP + lanes.length * LANE + 22;
+  const [first, last] = [shown[0], shown[shown.length - 1]];
+  const when = (at) => day(first.at) === day(last.at) ? clock(at) : day(at);
+  const index = new Map(shown.map((b, i) => [b.id, i]));
+  const bands = [];
+  shown.forEach((b, i) => {
+    if (!b.inLoop) return;
+    const last2 = bands[bands.length - 1];
+    if (last2 && last2[1] === i - 1) last2[1] = i;
+    else bands.push([i, i]);
+  });
+  return /* @__PURE__ */ React.createElement("div", { ref, style: { minWidth: 0 } }, width > 0 && /* @__PURE__ */ React.createElement("svg", { width: "100%", height, role: "img", "aria-label": "Messages in order, one lane per person", style: { display: "block" } }, bands.map(([a, b], n) => /* @__PURE__ */ React.createElement("g", { key: a }, /* @__PURE__ */ React.createElement("rect", { x: x(a) - 6, y: TOP - 2, width: x(b) - x(a) + 12, height: lanes.length * LANE + 4, rx: 4, fill: t.text, opacity: 0.07 }), /* @__PURE__ */ React.createElement("text", { x: x(a) - 4, y: 12, fontSize: 11, fill: t.subtle }, n + 1 < bands.length && x(bands[n + 1][0]) - x(a) < 130 ? "\u21BB loop" : `\u21BB loop, ${b - a + 1} messages`))), lanes.map((id, i) => /* @__PURE__ */ React.createElement("g", { key: id }, /* @__PURE__ */ React.createElement("line", { x1: GUTTER - 8, x2: "100%", y1: y(i), y2: y(i), stroke: t.border, strokeWidth: 1 }), /* @__PURE__ */ React.createElement("text", { x: GUTTER - 14, y: y(i) + 4, textAnchor: "end", fontSize: 12, fill: t.text }, id === OTHERS ? `${ranked.length - MAX_LANES + 1} others` : names(id).length > 15 ? `${names(id).slice(0, 14)}\u2026` : names(id)))), /* @__PURE__ */ React.createElement("text", { x: GUTTER, y: height - 4, fontSize: 11, fill: t.subtle }, when(first.at)), shown.length > 1 && when(last.at) !== when(first.at) && /* @__PURE__ */ React.createElement("text", { x: x(shown.length - 1), y: height - 4, textAnchor: "end", fontSize: 11, fill: t.subtle }, when(last.at)), handoffs2.map((h) => {
+    const from = index.get(h.id);
+    const to = h.answeredBy ? index.get(h.answeredBy) : void 0;
+    if (from === void 0 || to === void 0) return null;
+    return /* @__PURE__ */ React.createElement("line", { key: `${h.id}>${h.to}`, x1: x(from), y1: y(laneOf(h.from)), x2: x(to), y2: y(laneOf(h.to)), stroke: colors[roleOfLane.get(h.from) ?? "human"], strokeWidth: 1.25, opacity: 0.4 });
+  }), shown.map((b, i) => {
+    const [cx, cy] = [x(i), y(laneOf(b.author))];
+    const paint = b.dropped ? { fill: t.panel, stroke: colors[b.role], strokeWidth: 1.75 } : { fill: colors[b.role], stroke: t.panel, strokeWidth: 1.5 };
+    const notes = [b.inLoop && "in a loop", b.intervention && "stepped into an agent run unasked", b.dropped && "handoff not answered"].filter(Boolean);
+    return /* @__PURE__ */ React.createElement("g", { key: b.id }, b.intervention && /* @__PURE__ */ React.createElement("circle", { cx, cy, r: 8.5, fill: "none", stroke: t.text, strokeWidth: 1.25 }), b.role === "agent" ? /* @__PURE__ */ React.createElement("polygon", { points: hexagon(cx, cy, 5), ...paint }) : /* @__PURE__ */ React.createElement("circle", { cx, cy, r: 4.5, ...paint }), /* @__PURE__ */ React.createElement("circle", { cx, cy, r: Math.max(6, step / 2), fill: "transparent" }, /* @__PURE__ */ React.createElement("title", null, `${names(b.author)} \xB7 ${clock(b.at)}${notes.length ? ` \xB7 ${notes.join(", ")}` : ""}`)));
+  })), /* @__PURE__ */ React.createElement("p", { style: { margin: "8px 0 0", color: t.subtle, fontSize: 12 } }, shown.length < beats.length ? `The latest ${shown.length} of ${beats.length} messages` : beats.length === 1 ? "The one message so far" : `All ${beats.length} messages`, ", in order from the left, evenly spaced whatever the time between them. A line joins a mention to its answer. Shaded: two agents going back and forth. Hollow: a handoff nobody answered. Ringed: a human stepping in unasked."));
+}
+
+// plugin/src/adapter.ts
+var MESSAGE_KIND = 9;
+var PROFILE_KIND = 0;
+var AGENT_MESSAGE_KIND = 40002;
+function toMessage(e) {
+  const mentions = [...new Set(e.tags.filter((t2) => t2[0] === "p" && t2[1] && t2[1] !== e.pubkey).map((t2) => t2[1]))];
+  const root = e.tags.find((t2) => t2[0] === "e" && t2[1])?.[1];
+  return { id: e.id, author: e.pubkey, at: e.created_at, mentions, ...root ? { root } : {} };
+}
+function newest(profiles) {
+  const out = /* @__PURE__ */ new Map();
+  for (const p of profiles) {
+    const seen = out.get(p.pubkey);
+    if (!seen || p.created_at > seen.created_at) out.set(p.pubkey, p);
+  }
+  return out;
+}
+var profileContent = (p) => {
+  try {
+    const v = JSON.parse(p.content);
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
+};
+var AGENT_FIELDS = ["bot", "is_agent", "isAgent"];
+function toRoster(profiles, agentMessages = []) {
+  const roster = {};
+  for (const [pubkey, p] of newest(profiles)) {
+    const c = profileContent(p);
+    if (p.tags.some((t2) => t2[0] === "auth") || AGENT_FIELDS.some((f) => c[f] === true)) roster[pubkey] = "agent";
+  }
+  for (const e of agentMessages) if (e.kind === AGENT_MESSAGE_KIND) roster[e.pubkey] = "agent";
+  return roster;
+}
+function toNames(profiles) {
+  const names = {};
+  for (const [pubkey, p] of newest(profiles)) {
+    const c = profileContent(p);
+    const name = [c.display_name, c.name].find((v) => typeof v === "string" && v.trim());
+    if (typeof name === "string") names[pubkey] = name.trim().slice(0, 40);
+  }
+  return names;
+}
+
+// plugin/src/read.ts
+var MESSAGE_LIMIT = 500;
+async function readChannel(session, channelId, signal) {
+  const events = (await session.read([{ kinds: [MESSAGE_KIND], "#h": [channelId], limit: MESSAGE_LIMIT }], { signal })).filter((e) => e.kind === MESSAGE_KIND);
+  const messages = events.map(toMessage);
+  const people = [...new Set(messages.flatMap((m) => [m.author, ...m.mentions]))].slice(0, MESSAGE_LIMIT);
+  const [profiles, agentMessages] = await Promise.all([
+    people.length ? session.read([{ kinds: [PROFILE_KIND], authors: people, limit: Math.min(MESSAGE_LIMIT, people.length * 2) }], { signal }) : [],
+    readAgentMessages(session, channelId, signal)
+  ]);
+  return { messages, roster: toRoster(profiles, agentMessages), names: toNames(profiles), capped: events.length >= MESSAGE_LIMIT };
+}
+async function readAgentMessages(session, channelId, signal) {
+  try {
+    return await session.read([{ kinds: [AGENT_MESSAGE_KIND], "#h": [channelId], limit: MESSAGE_LIMIT }], { signal });
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return [];
+  }
+}
+var measurable = (channels) => channels.filter((c) => !c.hidden && (c.channelType === void 0 || c.channelType === "stream" || c.channelType === "forum")).sort((a, b) => a.name.localeCompare(b.name));
+
 // plugin/src/channel-view.tsx
 function useMeasures(state, anonymous = false) {
   return React.useMemo(() => {
@@ -455,7 +480,7 @@ function ChannelView({ name, state, colors, compact = false, anonymous = false, 
     return /* @__PURE__ */ React.createElement("div", { style: column }, /* @__PURE__ */ React.createElement("h2", { style: { margin: 0 } }, "#", name), /* @__PURE__ */ React.createElement(Quiet, null, state.status === "error" ? `Could not read this channel: ${state.error}` : "Reading the channel\u2026"));
   }
   const s = m.summary;
-  return /* @__PURE__ */ React.createElement("div", { style: column }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: t.gap, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("h2", { style: { margin: 0 } }, "#", name), /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 12, alignItems: "center", flexWrap: "wrap", color: t.subtle, fontSize: 12 } }, spanText(s), s.messages.total > 0 && /* @__PURE__ */ React.createElement(Legend, { colors }))), state.status === "error" && /* @__PURE__ */ React.createElement(Quiet, null, "Showing the last good read. The latest one failed: ", state.error), s.messages.total === 0 ? /* @__PURE__ */ React.createElement(Quiet, null, "No messages in this channel yet. Counts appear as people and agents talk.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Tiles, { summary: s, colors }), s.allHandoffs.total > 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: t.gap } }, /* @__PURE__ */ React.createElement("div", { style: { flex: compact ? "1 1 100%" : "1 1 380px", minWidth: 0 } }, /* @__PURE__ */ React.createElement(Card, { bare, title: "Who hands off to whom", note: `Answered within ${duration(s.options.handoffWindow)}` }, /* @__PURE__ */ React.createElement(Pairings, { summary: s, colors }))), /* @__PURE__ */ React.createElement("div", { style: { flex: compact ? "1 1 100%" : "1 1 380px", minWidth: 0 } }, /* @__PURE__ */ React.createElement(Card, { bare, title: "Handoff network" }, /* @__PURE__ */ React.createElement(Network, { people: m.people, edges: m.edges, names: m.names, colors })))), /* @__PURE__ */ React.createElement(Card, { bare, title: "Timeline" }, /* @__PURE__ */ React.createElement(Timeline, { beats: m.beats, handoffs: m.handoffs, names: m.names, colors })), /* @__PURE__ */ React.createElement(Card, { bare, title: "People" }, /* @__PURE__ */ React.createElement(People, { people: m.people, names: m.names, colors, handoffs: s.allHandoffs.total > 0 })), m.capped && /* @__PURE__ */ React.createElement(Quiet, null, "Measured over the latest ", MESSAGE_LIMIT, " messages, the most Buzz returns in one read.")));
+  return /* @__PURE__ */ React.createElement("div", { style: column }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: t.gap, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("h2", { style: { margin: 0 } }, "#", name), /* @__PURE__ */ React.createElement("span", { style: { display: "inline-flex", gap: 12, alignItems: "center", flexWrap: "wrap", color: t.subtle, fontSize: 12 } }, spanText(s), s.messages.total > 0 && /* @__PURE__ */ React.createElement(Legend, { colors }))), state.status === "error" && /* @__PURE__ */ React.createElement(Quiet, null, "Showing the last good read. The latest one failed: ", state.error), s.messages.total === 0 ? /* @__PURE__ */ React.createElement(Quiet, null, "No messages in this channel yet. Counts appear as people and agents talk.") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Tiles, { summary: s, colors }), s.allHandoffs.total > 0 && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: t.gap } }, /* @__PURE__ */ React.createElement("div", { style: { flex: compact ? "1 1 100%" : "1 1 380px", minWidth: 0 } }, /* @__PURE__ */ React.createElement(Card, { bare, title: "Who hands off to whom", note: `Answered within ${duration(s.options.handoffWindow)}` }, /* @__PURE__ */ React.createElement(Pairings, { summary: s, colors }))), /* @__PURE__ */ React.createElement("div", { style: { flex: compact ? "1 1 100%" : "1 1 380px", minWidth: 0 } }, /* @__PURE__ */ React.createElement(Card, { bare, title: "Handoff network" }, /* @__PURE__ */ React.createElement(Network, { people: m.people, edges: m.edges, names: m.names, colors })))), /* @__PURE__ */ React.createElement(Card, { bare, title: "Timeline" }, /* @__PURE__ */ React.createElement(Timeline, { beats: m.beats, handoffs: m.handoffs, names: m.names, colors })), /* @__PURE__ */ React.createElement(Card, { bare, title: "People" }, /* @__PURE__ */ React.createElement(People, { people: m.people, names: m.names, colors, handoffs: s.allHandoffs.total > 0 })), m.people.some((p) => p.fastReplier) && /* @__PURE__ */ React.createElement(Quiet, null, '"Replies fast": ', FAST_NOTE), m.capped && /* @__PURE__ */ React.createElement(Quiet, null, "Measured over the latest ", MESSAGE_LIMIT, " messages, the most Buzz returns in one read.")));
 }
 
 // plugin/src/compare.tsx

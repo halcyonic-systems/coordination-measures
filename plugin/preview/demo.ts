@@ -10,6 +10,8 @@ const ana = person('Ana')
 const ben = person('Ben')
 const coordinator = person('Coordinator', true)
 const [builder, tester, writer, reviewer, planner] = ['Builder', 'Tester', 'Writer', 'Reviewer', 'Planner'].map((n) => person(n, true))
+// An agent run from a plain key: no attestation, no agent field, so it counts as human and replies fast.
+const helper = person('Helper')
 
 /** A small repeatable generator, so the preview looks the same on every load. */
 function seeded(seed: number) {
@@ -50,7 +52,10 @@ const flat: Line[] = [
   [tester, builder], [builder, tester], [tester, writer], [ana],
 ]
 
-const study: Line[] = [[ana], [ana, ben], [ben, ana, 95], [ana, coordinator], [coordinator, ana, 12], [coordinator, builder], [builder, coordinator, 30], [ben]]
+const study: Line[] = [
+  [ana], [ana, ben], [ben, ana, 95], [ana, coordinator], [coordinator, ana, 12], [coordinator, builder], [builder, coordinator, 30], [ben],
+  [ana, helper, 60], [helper, ana, 6], [ben, helper, 120], [helper, ben, 9], [ana, helper, 200], [helper, ana, 7],
+]
 
 export const CHANNELS = [
   { id: 'demo-coordinated', name: 'agents-with-coordinator', channelType: 'stream' },
@@ -68,7 +73,7 @@ export const MESSAGES: Record<string, NostrEvent[]> = {
   'demo-empty': [],
 }
 
-export const PROFILES: NostrEvent[] = [ana, ben, coordinator, builder, tester, writer, reviewer, planner].map((p) => ({
+export const PROFILES: NostrEvent[] = [ana, ben, helper, coordinator, builder, tester, writer, reviewer, planner].map((p) => ({
   id: `profile-${p.name}`, pubkey: p.key, created_at: START - 1000, kind: 0, content: JSON.stringify({ name: p.name }),
   // Agents carry an owner attestation tag on their profile; here it is a placeholder, never checked.
   tags: p.agent ? [['auth', ana.key, '', 'demo']] : [],

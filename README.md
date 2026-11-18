@@ -59,11 +59,13 @@ Buzz plugins run as unsandboxed code inside the app, and the session a plugin re
 - **The analyst.** Counts cannot say why a handoff failed. A separate agent, not built yet, would read the messages and label agent failures against MAST's 14 failure modes (`analyst/charter.md`). It is kept apart from the counts so that the two can be checked against each other.
 - **Verified roles.** Check the owner attestation's signature instead of reading it as a hint.
 
-## State (2026-11-12)
+## State (2026-11-18)
 
-- Core: 16 tests pass. Plugin: builds and passes its check; planted writes fail it.
+- Core: 21 tests pass. Plugin: builds and passes its check; planted writes fail it.
 - Seen working in Buzz: installing from Git with this repository, the page, a channel of two people and four agents (40 messages, 66 handoffs, every pairing present), Hide names and Copy as HTML.
-- Not yet seen on a real channel: a loop, a human intervention, compare mode with two busy channels, the channel-header panel.
+- Reported by an outside user on two of their channels (2026-11-18, not seen here): two human interventions, and an agent with no attestation counted as human (issue #2).
+- Since then, not yet seen in Buzz: the added agent hints (`is_agent`, `isAgent`, kind-40002 authors), the fast-replier note, and the update notice (issue #3). Seen only in the preview.
+- Not yet seen on a real channel: a loop, compare mode with two busy channels, the channel-header panel.
 
 ## License
 

@@ -2,7 +2,10 @@
 import { React } from './host.ts'
 import { RoleMark } from './parts.tsx'
 import { numeric, percent, t } from './theme.ts'
-import type { Participant, Role } from '../../src/core/index.ts'
+import { DEFAULTS, type Participant, type Role } from '../../src/core/index.ts'
+
+/** Why a person counted as human carries a note (METRICS.md § Roles, fast replier). */
+export const FAST_NOTE = `Counted as human, but answered at least ${DEFAULTS.fastReplyMin} handoffs with a median reply under ${DEFAULTS.fastReply} seconds. This may be an agent with no marker in its profile. The role and every count are unchanged.`
 
 export function People({ people, names, colors, handoffs = true }: { people: readonly Participant[]; names: (id: string) => string; colors: Record<Role, string>; handoffs?: boolean }) {
   const th: React.CSSProperties = { padding: '0 10px 8px 0', textAlign: 'left', fontWeight: 500, color: t.subtle, fontSize: 12, whiteSpace: 'nowrap' }
@@ -28,7 +31,10 @@ export function People({ people, names, colors, handoffs = true }: { people: rea
                   <RoleMark role={p.role} color={colors[p.role]} /> {names(p.id)}
                 </span>
               </td>
-              <td style={{ ...td, color: t.subtle }}>{p.role}</td>
+              <td style={{ ...td, color: t.subtle }}>
+                {p.role}
+                {p.fastReplier && <span title={FAST_NOTE}> · replies fast</span>}
+              </td>
               <td style={td}>{p.messages}</td>
               {handoffs && <td style={td}>{p.sent}</td>}
               {handoffs && <td style={td}>{p.received}</td>}

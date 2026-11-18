@@ -120,6 +120,20 @@ const median = (xs: number[]): number | null => {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
 }
 
+/**
+ * Fast repliers: people counted as human who answered at least `fastReplyMin` handoffs with a
+ * median reply under `fastReply` seconds. A note on screen, never a change of role, so no other
+ * measure reads it (METRICS.md § Roles).
+ */
+export function fastRepliers(messages: readonly Message[], roster: Roster, opts: Options = DEFAULTS): string[] {
+  const by = new Map<string, number[]>()
+  for (const h of handoffs(messages, roster, opts)) {
+    if (h.latency === undefined || roleOf(roster, h.to) !== 'human') continue
+    by.set(h.to, [...(by.get(h.to) ?? []), h.latency])
+  }
+  return [...by].filter(([, xs]) => xs.length >= opts.fastReplyMin && median(xs)! < opts.fastReply).map(([id]) => id).sort()
+}
+
 export type Summary = {
   messages: { total: number; human: number; agent: number }
   handoffs: Record<Pair, { total: number; answered: number; medianLatency: number | null }>
