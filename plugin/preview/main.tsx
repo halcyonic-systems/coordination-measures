@@ -7,6 +7,8 @@
 //   ?still=1      replace the page with its own still, as Copy as HTML would write it
 //   ?anon=1       names hidden: everyone shown by role and number
 //   ?channel=ID   open on one of the invented channels (demo-flat, demo-study, demo-quiet, demo-empty)
+//   ?replay=1     start replaying the channel as soon as it is on screen
+//   ?at=N         open the replay stopped at the Nth message
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { apply } from '../src/index.tsx'
@@ -65,12 +67,26 @@ root.render(
 
 // Press the page's own buttons once they are on screen.
 const press = (label: string) => {
-  const button = [...document.querySelectorAll('button')].find((b) => b.textContent === label)
+  const button = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)
   if (button) button.click()
   else requestAnimationFrame(() => press(label))
 }
 if (params.get('compare')) requestAnimationFrame(() => press('Compare'))
 if (params.get('anon')) requestAnimationFrame(() => press('Hide names'))
+if (params.get('replay')) setTimeout(() => press('Replay'), 600)
+if (params.get('at')) {
+  // Open the replay, then move its slider the way a person would, so React sees the change.
+  setTimeout(() => {
+    press('Replay')
+    const move = () => {
+      const slider = document.querySelector<HTMLInputElement>('input[type=range]')
+      if (!slider) return void requestAnimationFrame(move)
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(slider, params.get('at')!)
+      slider.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    requestAnimationFrame(move)
+  }, 600)
+}
 if (params.get('channel')) {
   const choose = () => {
     const select = document.querySelector('select')

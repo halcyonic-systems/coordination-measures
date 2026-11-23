@@ -4,7 +4,7 @@ import { RoleMark, Tile } from './parts.tsx'
 import { duration, numeric, percent, plural, t, useWidth } from './theme.ts'
 import type { Role, Summary } from '../../src/core/index.ts'
 
-export function Tiles({ summary: s, colors }: { summary: Summary; colors: Record<Role, string> }) {
+export function Tiles({ summary: s, colors, waiting = 0 }: { summary: Summary; colors: Record<Role, string>; waiting?: number }) {
   const { human, agent, total } = s.messages
   // Four across, two by two, or a single column: never a row with one tile left over.
   const [ref, width] = useWidth()
@@ -32,6 +32,7 @@ export function Tiles({ summary: s, colors }: { summary: Summary; colors: Record
         <Tile label="Handoffs answered" value={percent(s.allHandoffs.answered, s.allHandoffs.total)}>
           {s.allHandoffs.answered} of {plural(s.allHandoffs.total, 'handoff')}
           {s.allHandoffs.medianLatency !== null && ` · median reply ${duration(s.allHandoffs.medianLatency)}`}
+          {waiting > 0 && ` · ${waiting} waiting`}
         </Tile>
       ) : (
         <Tile label="Handoffs" value="0">
@@ -50,8 +51,11 @@ export function Tiles({ summary: s, colors }: { summary: Summary; colors: Record
 
 const ROLES: readonly Role[] = ['human', 'agent']
 
-/** Who hands off to whom, by role: rows address, columns are addressed. */
-export function Pairings({ summary: s, colors }: { summary: Summary; colors: Record<Role, string> }) {
+/**
+ * Who hands off to whom, by role: rows address, columns are addressed. `steady` keeps an empty
+ * cell as tall as a full one, so the table holds its height while a replay fills it in.
+ */
+export function Pairings({ summary: s, colors, steady = false }: { summary: Summary; colors: Record<Role, string>; steady?: boolean }) {
   const cell: React.CSSProperties = { padding: '10px 12px', borderTop: `1px solid ${t.border}`, verticalAlign: 'top', textAlign: 'left' }
   const head: React.CSSProperties = { padding: '0 12px 8px', textAlign: 'left', fontWeight: 500, color: t.subtle, fontSize: 12 }
   const role = (r: Role, prefix: string) => (
@@ -73,7 +77,7 @@ export function Pairings({ summary: s, colors }: { summary: Summary; colors: Rec
             <th scope="row" style={{ ...cell, fontWeight: 500, color: t.subtle, fontSize: 12 }}>{role(from, 'From')}</th>
             {ROLES.map((to) => {
               const p = s.handoffs[`${from}→${to}`]
-              if (!p.total) return <td key={to} style={{ ...cell, color: t.subtle }}>None yet</td>
+              if (!p.total) return <td key={to} style={{ ...cell, color: t.subtle, height: steady ? 65 : undefined }}>None yet</td>
               return (
                 <td key={to} style={cell}>
                   <div style={{ ...numeric, fontSize: 20, fontWeight: 600, color: t.text }}>

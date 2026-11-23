@@ -1,0 +1,10 @@
+{
+  "_note": "A handoff waits, then runs out of time; a second is answered. Known answers in test/replay.test.ts.",
+  "roster": { "ana": "human", "ben": "human", "bot": "agent" },
+  "messages": [
+    { "id": "a1", "author": "ana", "at": 0, "mentions": ["bot"] },
+    { "id": "a2", "author": "ben", "at": 600, "mentions": [] },
+    { "id": "a3", "author": "ben", "at": 2000, "mentions": ["ana"] },
+    { "id": "a4", "author": "ana", "at": 2100, "mentions": [] }
+  ]
+}

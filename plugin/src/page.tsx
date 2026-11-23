@@ -99,12 +99,12 @@ export function CoordinationPage({ relay }: { relay: Relay }) {
         <>
           <Compare left={{ name: nameOf(idA), summary: leftMeasures?.summary }} right={{ name: nameOf(idB), summary: rightMeasures?.summary }} />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
-            <div style={{ flex: '1 1 420px', minWidth: 0 }}><ChannelView name={nameOf(idA)} state={left} colors={colors} compact anonymous={anonymous} /></div>
-            <div style={{ flex: '1 1 420px', minWidth: 0 }}><ChannelView name={nameOf(idB)} state={right} colors={colors} compact anonymous={anonymous} /></div>
+            <div style={{ flex: '1 1 420px', minWidth: 0 }}><ChannelView key={idA} name={nameOf(idA)} state={left} colors={colors} compact anonymous={anonymous} /></div>
+            <div style={{ flex: '1 1 420px', minWidth: 0 }}><ChannelView key={idB} name={nameOf(idB)} state={right} colors={colors} compact anonymous={anonymous} /></div>
           </div>
         </>
       ) : (
-        <ChannelView name={nameOf(idA)} state={left} colors={colors} anonymous={anonymous} />
+        <ChannelView key={idA} name={nameOf(idA)} state={left} colors={colors} anonymous={anonymous} />
       )}
       <p style={{ margin: 0, color: t.subtle, fontSize: 12 }}>
         Counts come from message order and mentions only; nothing reads what a message says. This plugin reads the channel and never posts.

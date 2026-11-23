@@ -23,6 +23,12 @@ Put two channels side by side and the same definitions apply to both, so a diffe
 3. Open **Coordination** from the app's navigation and choose a channel you have joined. **Compare** sets two side by side.
 4. In any channel, the **Coordination** button in the channel header measures that channel in a side panel.
 
+**Replay** plays the channel back one message at a time: each handoff is a small mark that travels to the person mentioned, waits beside them and returns when they answer, while the counts, the network and the timeline show the channel as it stood at that message. Drag the slider or choose a message on the timeline to stop anywhere.
+
+![A replay stopped at the 21st of 36 messages: the controls, the counts so far, and one handoff waiting beside the agent it is for](docs/replay.png)
+
+*The browser preview, with invented channels. Not real data.*
+
 **Hide names** shows everyone by role and number, and **Copy as HTML** puts a still of the whole page on your clipboard. The guide inside the app covers both ([plugin/README.md](plugin/README.md)).
 
 It reads your joined channels through the app and updates as messages arrive. It never posts, reacts or signs. The one thing it writes is your clipboard, when you press Copy as HTML.
@@ -59,13 +65,14 @@ Buzz plugins run as unsandboxed code inside the app, and the session a plugin re
 - **The analyst.** Counts cannot say why a handoff failed. A separate agent, not built yet, would read the messages and label agent failures against MAST's 14 failure modes (`analyst/charter.md`). It is kept apart from the counts so that the two can be checked against each other.
 - **Verified roles.** Check the owner attestation's signature instead of reading it as a hint.
 
-## State (2026-11-18)
+## State (2026-11-22)
 
-- Core: 21 tests pass. Plugin: builds and passes its check; planted writes fail it.
+- Core: 27 tests pass. Plugin: builds and passes its check; planted writes fail it.
 - Seen working in Buzz: installing from Git with this repository, the page, a channel of two people and four agents (40 messages, 66 handoffs, every pairing present), Hide names and Copy as HTML.
 - Reported by an outside user on two of their channels (2026-11-18, not seen here): two human interventions, and an agent with no attestation counted as human (issue #2).
 - Since then, not yet seen in Buzz: the added agent hints (`is_agent`, `isAgent`, kind-40002 authors), the fast-replier note, and the update notice (issue #3). Seen only in the preview.
 - Not yet seen on a real channel: a loop, compare mode with two busy channels, the channel-header panel.
+- Replay (2026-11-22): seen only in the preview, in Chrome, on the invented channels. Not yet seen in Buzz, whose web view is a different engine, and not yet on a real channel or one near the 500-message limit.
 
 ## License
 

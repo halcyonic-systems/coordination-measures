@@ -54,6 +54,20 @@ What the dashboard draws. Each regroups the measures above and adds none (`src/c
 | **Labels** | What each person is called on screen: their display name; a short form of their key when they have none; the name with the last four characters of the key when two people share it. With names hidden, each is numbered within their role, busiest first (Human 1, Agent 2), and the numbers are per channel: Agent 1 in one channel need not be Agent 1 in another |
 | **Timeline** | Per message, in order: its author and role, whether it is part of a loop, whether it is an intervention, and how many of its mentions were dropped |
 
+### Replay
+
+The channel as it stood when its nth message arrived (`src/core/replay.ts`). It adds no measure: every figure is the measures and views above, read over the first n messages only, with "now" taken as the nth message's time.
+
+| Term | Definition |
+|---|---|
+| **Step** | The first n messages in order, from 0 (before the first message) to the whole channel |
+| **Waiting** | A handoff with no answer among the first n messages whose window is still open at the nth message's time. It may yet be answered, so a step shows it as waiting and not as dropped. In the step's counts it is a handoff not answered yet |
+| **Lapsed** | A waiting handoff whose window ran out between one message and the next. It is reported once, on the later message, and is dropped from then on |
+| **Last touched** | Per pair of people: the position of the latest message that started or answered a handoff between them. The network draws a pair stronger just after it is used |
+| **What a message did** | The handoffs it started, the earlier handoffs it answered, the handoffs that lapsed just before it, whether it made a back-and-forth long enough to be a loop (its sixth message, by default), and whether it is a human intervention |
+
+Two things follow. A loop appears on its sixth message, when all six are marked at once, because five messages back and forth are not a loop. And the last step can differ from the whole channel in one way: a handoff still inside its window at the last message is waiting in the step and dropped in the whole-channel reading, which has always counted an unanswered handoff as dropped whatever its age. The dashboard shows the whole-channel reading once a replay reaches the end.
+
 ## What version 0 does not do
 
 - **Coordination without mentions.** A handoff here is a mention. Agents that act on a message nobody addressed to them leave no handoff, so that coordination is invisible. Buzz marks agent-to-agent coordination messages with a signed `audience` tag, a possible second signal.

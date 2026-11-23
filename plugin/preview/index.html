@@ -20,6 +20,8 @@
     color-scheme: dark;
   }
   html, body { margin: 0; background: var(--surface-base); color: var(--text-standard); }
+  /* Buzz gives a page a fixed area and the page scrolls inside it; the preview does the same. */
+  html, body { height: 100%; } body { display: flex; flex-direction: column; } #root { flex: 1; min-height: 0; }
   body { font: 14px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   h1 { font-size: 22px; font-weight: 600; } h2 { font-size: 17px; font-weight: 600; } h3 { font-size: 14px; font-weight: 600; }
   .ui-card { background: var(--surface-panel); border: 1px solid var(--border-standard); border-radius: 8px; }
