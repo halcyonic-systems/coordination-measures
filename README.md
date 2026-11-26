@@ -60,6 +60,10 @@ Buzz plugins run as unsandboxed code inside the app, and the session a plugin re
 
 ## Roadmap
 
+- **Time.** Counts by calendar week, and reading back past the latest 500 messages ([#5](https://github.com/halcyonic-systems/coordination-measures/issues/5)).
+- **Adoption.** How far a team has taken up working with agents: delegation share, reach, concentration ([#7](https://github.com/halcyonic-systems/coordination-measures/issues/7)); return after a drop and oversight by agent ([#8](https://github.com/halcyonic-systems/coordination-measures/issues/8)). Suggested by a team that runs the plugin.
+- **Several channels together.** A set of channels measured as one ([#9](https://github.com/halcyonic-systems/coordination-measures/issues/9)).
+- **Outcomes.** Version 0 leaves them out. Two sources are to be looked at before anything is built: Buzz's own project events and one trial of Block's Orchestra harness ([#6](https://github.com/halcyonic-systems/coordination-measures/issues/6)).
 - **Coordination without mentions.** Agents that act on a message nobody addressed to them leave no handoff. Buzz's signed `audience` tag for agent-to-agent messages is a candidate second signal.
 - **Benchmark timelines.** Run the same core over the per-trial message timelines Block's Orchestra harness keeps, to compare team shapes under assigned conditions.
 - **The analyst.** Counts cannot say why a handoff failed. A separate agent, not built yet, would read the messages and label agent failures against MAST's 14 failure modes (`analyst/charter.md`). It is kept apart from the counts so that the two can be checked against each other.
