@@ -52,7 +52,7 @@ Exact definitions, defaults and limits: [METRICS.md](METRICS.md).
 
 ## Rules
 
-Buzz plugins run as unsandboxed code inside the app, and the session a plugin receives can also post, react and change channels. This plugin only reads, and `plugin/check.mjs` holds it to that on every build, deleting a build that breaks a rule:
+Buzz plugins run as unsandboxed code inside the app, and the session a plugin receives can also post, react and change channels. This plugin only reads, and `plugin/check.mjs` holds it to that on every build, deleting a build that breaks a rule. Its rules are `plugin/display-rules.mjs`, vendored from buzz-display, the one source for every display plugin; `check.mjs` names only what this plugin may reach:
 
 - It asks for no host access and makes no network requests.
 - It may touch three members of the session, all reads: `read`, `channels`, `subscribeIncoming`. Any other member fails the build, as does any write path by name.
