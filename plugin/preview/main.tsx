@@ -25,7 +25,7 @@ const session = {
   async read(filters: Filter[]) {
     const f = filters[0]
     if (!(f.limit >= 1 && f.limit <= 500)) throw new Error('Relay read limit must be between 1 and 500')
-    if (f.kinds?.includes(9)) return (MESSAGES[f['#h']?.[0] ?? ''] ?? []).slice(-f.limit)
+    if (f.kinds?.includes(9) || f.kinds?.includes(40002)) return (MESSAGES[f['#h']?.[0] ?? ''] ?? []).slice(-f.limit)
     if (f.kinds?.includes(0)) return PROFILES.filter((p) => f.authors?.includes(p.pubkey))
     return []
   },

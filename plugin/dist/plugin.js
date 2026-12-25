@@ -700,22 +700,20 @@ function toNames(profiles) {
 // plugin/src/read.ts
 var MESSAGE_LIMIT = 500;
 async function readChannel(session, channelId, signal) {
-  const events = (await session.read([{ kinds: [MESSAGE_KIND], "#h": [channelId], limit: MESSAGE_LIMIT }], { signal })).filter((e) => e.kind === MESSAGE_KIND);
+  const raw = await session.read([{ kinds: [MESSAGE_KIND, AGENT_MESSAGE_KIND], "#h": [channelId], limit: MESSAGE_LIMIT }], { signal });
+  const capped = raw.length >= MESSAGE_LIMIT;
+  const seen = /* @__PURE__ */ new Set();
+  const events = [];
+  for (const e of raw) {
+    if ((e.kind === MESSAGE_KIND || e.kind === AGENT_MESSAGE_KIND) && !seen.has(e.id)) {
+      seen.add(e.id);
+      events.push(e);
+    }
+  }
   const messages = events.map(toMessage);
   const people = [...new Set(messages.flatMap((m) => [m.author, ...m.mentions]))].slice(0, MESSAGE_LIMIT);
-  const [profiles, agentMessages] = await Promise.all([
-    people.length ? session.read([{ kinds: [PROFILE_KIND], authors: people, limit: Math.min(MESSAGE_LIMIT, people.length * 2) }], { signal }) : [],
-    readAgentMessages(session, channelId, signal)
-  ]);
-  return { messages, roster: toRoster(profiles, agentMessages), names: toNames(profiles), capped: events.length >= MESSAGE_LIMIT };
-}
-async function readAgentMessages(session, channelId, signal) {
-  try {
-    return await session.read([{ kinds: [AGENT_MESSAGE_KIND], "#h": [channelId], limit: MESSAGE_LIMIT }], { signal });
-  } catch (err) {
-    if (signal?.aborted) throw err;
-    return [];
-  }
+  const profiles = people.length ? await session.read([{ kinds: [PROFILE_KIND], authors: people, limit: Math.min(MESSAGE_LIMIT, people.length * 2) }], { signal }) : [];
+  return { messages, roster: toRoster(profiles, events), names: toNames(profiles), capped };
 }
 var measurable = (channels) => channels.filter((c) => !c.hidden && (c.channelType === void 0 || c.channelType === "stream" || c.channelType === "forum")).sort((a, b) => a.name.localeCompare(b.name));
 

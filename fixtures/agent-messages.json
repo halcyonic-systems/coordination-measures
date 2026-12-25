@@ -1,0 +1,15 @@
+{
+  "_note": "Hand-worked for issue #4: a channel with both kinds, in the core vocabulary readChannel delivers. Kind-40002 messages count as messages like kind 9. Roster: ana is human; bot is an agent by kind-40002 authorship (no profile hint, as after issue #4 the roster is read from the counted messages). Known answers in test/adapter.test.ts. If kind-40002 were dropped, this would be 5 messages and 4 handoffs, all dropped — the bug this fixture guards.",
+  "roster": { "ana": "human", "bot": "agent" },
+  "messages": [
+    { "id": "a1", "author": "ana", "at": 0, "mentions": ["bot"] },
+    { "id": "a2", "author": "bot", "at": 40, "mentions": ["ana"] },
+    { "id": "a3", "author": "bot", "at": 100, "mentions": ["ana"] },
+    { "id": "a4", "author": "ana", "at": 180, "mentions": [] },
+    { "id": "a5", "author": "bot", "at": 240, "mentions": ["ana"] },
+    { "id": "a6", "author": "ana", "at": 280, "mentions": [] },
+    { "id": "a7", "author": "ana", "at": 340, "mentions": ["bot"] },
+    { "id": "a8", "author": "bot", "at": 380, "mentions": [] },
+    { "id": "a9", "author": "ana", "at": 420, "mentions": ["bot"] }
+  ]
+}

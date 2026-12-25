@@ -1,6 +1,8 @@
-// Invented channels for the browser preview, in the shape Buzz serves them (Nostr kind 9 messages
-// and kind 0 profiles). Nothing here is real data or a finding: the two team channels are written
-// to look different on purpose, so the preview shows what a difference looks like.
+// Invented channels for the browser preview, in the shape Buzz serves them (Nostr kind 9 and
+// kind 40002 messages and kind 0 profiles). Nothing here is real data or a finding: the two team
+// channels are written to look different on purpose, so the preview shows what a difference
+// looks like. Agent messages are kind 40002 (the structured agent message Buzz posts), with no
+// profile hint: their agent status comes only from writing them (issue #4).
 import type { NostrEvent } from '../src/adapter.ts'
 
 type Person = { key: string; name: string; agent?: true }
@@ -26,7 +28,10 @@ function channel(id: string, start: number, lines: Line[], seed: number): NostrE
   let at = start
   return lines.map(([from, to, gap], i) => {
     at += gap ?? Math.round(20 + rand() * 70)
-    return { id: `${id}-${String(i).padStart(3, '0')}`, pubkey: from.key, created_at: at, kind: 9, content: '', tags: [['h', id], ...(to ? [['p', to.key]] : [])] }
+    // Agents post kind 40002, humans kind 9; the body of a 40002 is a JSON object
+    // whose text the host renders. Tags are the same either way.
+    const agent = from.agent === true
+    return { id: `${id}-${String(i).padStart(3, '0')}`, pubkey: from.key, created_at: at, kind: agent ? 40002 : 9, content: agent ? JSON.stringify({ content: '' }) : '', tags: [['h', id], ...(to ? [['p', to.key]] : [])] }
   })
 }
 
@@ -75,8 +80,9 @@ export const MESSAGES: Record<string, NostrEvent[]> = {
 
 export const PROFILES: NostrEvent[] = [ana, ben, helper, coordinator, builder, tester, writer, reviewer, planner].map((p) => ({
   id: `profile-${p.name}`, pubkey: p.key, created_at: START - 1000, kind: 0, content: JSON.stringify({ name: p.name }),
-  // Agents carry an owner attestation tag on their profile; here it is a placeholder, never checked.
-  tags: p.agent ? [['auth', ana.key, '', 'demo']] : [],
+  // No profile hint for anyone: agents are agents because they wrote kind 40002 messages,
+  // humans because they wrote kind 9. `helper` keeps counting as a fast human replier.
+  tags: [],
 }))
 
 /** One more invented message for the first channel, for the preview's live mode. */
@@ -84,5 +90,6 @@ export function another(n: number): NostrEvent {
   const pairs: [Person, Person][] = [[coordinator, tester], [tester, coordinator], [coordinator, ana], [ana, coordinator]]
   const [from, to] = pairs[n % pairs.length]
   const last = MESSAGES['demo-coordinated'][MESSAGES['demo-coordinated'].length - 1]
-  return { id: `demo-coordinated-live-${n}`, pubkey: from.key, created_at: last.created_at + 25, kind: 9, content: '', tags: [['h', 'demo-coordinated'], ['p', to.key]] }
+  const agent = from.agent === true
+  return { id: `demo-coordinated-live-${n}`, pubkey: from.key, created_at: last.created_at + 25, kind: agent ? 40002 : 9, content: agent ? JSON.stringify({ content: '' }) : '', tags: [['h', 'demo-coordinated'], ['p', to.key]] }
 }

@@ -69,14 +69,15 @@ Buzz plugins run as unsandboxed code inside the app, and the session a plugin re
 - **The analyst.** Counts cannot say why a handoff failed. A separate agent, not built yet, would read the messages and label agent failures against MAST's 14 failure modes (`analyst/charter.md`). It is kept apart from the counts so that the two can be checked against each other.
 - **Verified roles.** Check the owner attestation's signature instead of reading it as a hint.
 
-## State (2026-11-22)
+## State (2026-12-24)
 
-- Core: 27 tests pass. Plugin: builds and passes its check; planted writes fail it.
+- Core: 32 tests pass. Plugin: builds and passes its check; planted writes fail it.
 - Seen working in Buzz: installing from Git with this repository, the page, a channel of two people and four agents (40 messages, 66 handoffs, every pairing present), Hide names and Copy as HTML.
 - Reported by an outside user on two of their channels (2026-11-18, not seen here): two human interventions, and an agent with no attestation counted as human (issue #2).
 - Since then, not yet seen in Buzz: the added agent hints (`is_agent`, `isAgent`, kind-40002 authors), the fast-replier note, and the update notice (issue #3). Seen only in the preview.
 - Not yet seen on a real channel: a loop, compare mode with two busy channels, the channel-header panel.
 - Replay (2026-11-22): seen only in the preview, in Chrome, on the invented channels. Not yet seen in Buzz, whose web view is a different engine, and not yet on a real channel or one near the 500-message limit.
+- Issue #4 (branch `issue-4-count-40002`, not merged, not pushed): kind-40002 messages now count as messages in one combined read with kind 9, sharing the latest 500. Seen only in the browser preview on invented channels (demo-flat renders the same 66 handoffs with agents marked by kind-40002 alone). Not yet seen in Buzz on a real channel, and counts since this change are not comparable with counts before it (METRICS.md § Inputs).
 
 ## License
 

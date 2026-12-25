@@ -26,29 +26,29 @@ export const MESSAGE_LIMIT = 500
 
 export type ChannelData = { messages: Message[]; roster: Roster; names: Record<string, string>; capped: boolean }
 
-/** One channel's most recent messages (up to the limit), with its people's roles and names. */
+/**
+ * One channel's most recent messages (up to the limit), with its people's roles and names.
+ * Kind 9 and kind 40002 in one read (METRICS.md § Inputs): the window is the latest 500
+ * messages of either kind, and kind-40002 messages count as messages, not only as a role hint.
+ */
 export async function readChannel(session: Session, channelId: string, signal?: AbortSignal): Promise<ChannelData> {
-  const events = (await session.read([{ kinds: [MESSAGE_KIND], '#h': [channelId], limit: MESSAGE_LIMIT }], { signal })).filter((e) => e.kind === MESSAGE_KIND)
+  const raw = await session.read([{ kinds: [MESSAGE_KIND, AGENT_MESSAGE_KIND], '#h': [channelId], limit: MESSAGE_LIMIT }], { signal })
+  // A full reply means the relay hit its limit, even if the filter below drops stray kinds.
+  const capped = raw.length >= MESSAGE_LIMIT
+  // The filter is defensive: a reply should only carry the two kinds asked for. Dedup by
+  // id, keeping the first occurrence, so a duplicate event in the reply counts once.
+  const seen = new Set<string>()
+  const events: NostrEvent[] = []
+  for (const e of raw) {
+    if ((e.kind === MESSAGE_KIND || e.kind === AGENT_MESSAGE_KIND) && !seen.has(e.id)) {
+      seen.add(e.id)
+      events.push(e)
+    }
+  }
   const messages = events.map(toMessage)
   const people = [...new Set(messages.flatMap((m) => [m.author, ...m.mentions]))].slice(0, MESSAGE_LIMIT)
-  const [profiles, agentMessages] = await Promise.all([
-    people.length ? session.read([{ kinds: [PROFILE_KIND], authors: people, limit: Math.min(MESSAGE_LIMIT, people.length * 2) }], { signal }) : [],
-    readAgentMessages(session, channelId, signal),
-  ])
-  return { messages, roster: toRoster(profiles, agentMessages), names: toNames(profiles), capped: events.length >= MESSAGE_LIMIT }
-}
-
-/**
- * The channel's kind-40002 messages, read only to mark their authors as agents (METRICS.md § Roles).
- * A role hint is not worth losing the channel over: if this read fails, the hint is skipped.
- */
-async function readAgentMessages(session: Session, channelId: string, signal?: AbortSignal): Promise<readonly NostrEvent[]> {
-  try {
-    return await session.read([{ kinds: [AGENT_MESSAGE_KIND], '#h': [channelId], limit: MESSAGE_LIMIT }], { signal })
-  } catch (err) {
-    if (signal?.aborted) throw err
-    return []
-  }
+  const profiles = people.length ? await session.read([{ kinds: [PROFILE_KIND], authors: people, limit: Math.min(MESSAGE_LIMIT, people.length * 2) }], { signal }) : []
+  return { messages, roster: toRoster(profiles, events), names: toNames(profiles), capped }
 }
 
 /** The channels worth measuring: ordinary joined channels, not direct messages, Solo chats or system channels. */
